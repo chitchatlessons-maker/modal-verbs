@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modal verbs · Ey up! From Hello to Fluent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fuzzy+Bubbles:wght@700&family=Montserrat:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--rosa:#FFB5B5;--blau:#D7DAFF;--taronja:#FFD691;--verd:#C5E6A8;--fosc:#2E3158}
+*{box-sizing:border-box}
+body{margin:0;background:var(--blau);color:var(--fosc);font-family:Montserrat,Verdana,sans-serif;line-height:1.5;min-height:100vh}
+main{max-width:680px;margin:0 auto;padding:24px 16px 48px}
+h1,h2{font-family:"Fuzzy Bubbles",Verdana,sans-serif;margin:0 0 8px}
+h1{font-size:2rem}
+.card{background:#fff;border-radius:18px;padding:22px;margin-top:16px}
+.games{display:grid;gap:10px;margin-top:14px}
+button{font:inherit;color:var(--fosc);cursor:pointer;border:2px solid var(--fosc);border-radius:12px;padding:12px 16px;background:var(--taronja);text-align:left}
+button:focus-visible{outline:3px solid var(--fosc);outline-offset:2px}
+button:disabled{cursor:default}
+.bar{height:10px;background:var(--blau);border-radius:6px;overflow:hidden;margin:6px 0 14px}
+.bar i{display:block;height:100%;background:var(--fosc);width:0}
+.meta{display:flex;justify-content:space-between;font-size:.9rem}
+.sentence{font-size:1.25rem;font-weight:600;margin:6px 0 16px}
+.blank{display:inline-block;min-width:80px;border-bottom:3px solid var(--fosc);text-align:center}
+.opts{display:grid;gap:10px}
+.opt.ok{background:var(--verd)}
+.opt.ko{background:var(--rosa)}
+.opt.idle{background:#fff}
+.opt small{display:block;font-weight:400;margin-top:4px}
+.next{background:var(--fosc);color:#fff;margin-top:16px;text-align:center;width:100%}
+.score{font-family:"Fuzzy Bubbles",Verdana,sans-serif;font-size:3rem}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// [sentence, [4 options], index of the only correct option, [explanation for each option, same order]]
+const GAMES = [
+[
+["She ___ speak several languages.",["cans","can","does can","can to"],1,["Modal verbs have no -s in the third person.","Ability: can + base verb. Modals do not change form for person.","Modals are not used with do / does / did.","Modals are followed by the base form without to."]],
+["___ I ask a question, please?",["Am","Can","Is","Does"],1,["Am is not a modal verb, so it cannot ask for permission.","We use can to ask for permission, and the modal goes before the subject.","Is is not a modal verb, so it cannot ask for permission.","Questions with modals are made by inversion, not with do / does / did."]],
+["We ___ hear very well at the back.",["don't can","can't","not can","cans't"],1,["We do not use don't / doesn't / didn't with modal verbs.","Negatives are formed by adding not after the modal: can't.","The word not goes after the modal (cannot / can't), not before it.","This form does not exist: the negative is can't or cannot."]],
+["You ___ make any noise in the library.",["don't must","don't need","mustn't","may to"],2,["We do not use don't with modal verbs.","Don't need is followed by to + infinitive and means 'it isn't necessary', not 'it is forbidden'.","We use mustn't for prohibitions: it is necessary not to do something.","Modal verbs are not followed by to."]],
+["It's getting dark. It ___ be quite late.",["must","can't","ought","musts"],0,["We use must when we are sure something is true and we have reasons for our belief.","Can't says something is impossible, but it is getting dark, so it is probably late.","Ought is always followed by to.","Modal verbs do not take -s."]],
+["That ___ be true! It's impossible.",["don't","can't","needn't","mightn't"],1,["Don't is not a modal verb and cannot express impossibility here.","We use can't or cannot to say that something is impossible.","Needn't says there is no necessity; it does not say something is impossible.","Might not shows something is possible but uncertain, not impossible."]],
+["___ I help you with that bag?",["Shall","Am","Does","Used"],0,["We use Shall I ...? to make offers.","Am is not a modal verb and does not make an offer.","Questions with modals do not use does.","Used to talks about past habits and states, not offers."]],
+["We ___ do more exercise.",["ought","ought to","oughts to","must to"],1,["Ought is always followed by to.","Ought to + base verb gives advice or says what is expected.","Ought to does not change form for person, so it never takes -s.","Must is not followed by to."]],
+["That white house over there ___ belong to my family.",["would","used to","is used to","uses to"],1,["Would cannot describe a state that is no longer true.","Used to describes a situation in the past that is no longer true.","Be used to means 'be accustomed to' and is followed by a noun phrase or the -ing form.","Used to never changes form: it is not uses to."]],
+["I ___ swim when I was five.",["can","could","might","must"],1,["Can talks about present ability.","Could is used to talk about ability in the past.","Might expresses possibility, not ability.","Must expresses obligation or certainty, not past ability."]]
+],
+[
+["___ you take a message, please?",["Could","Shall","Am","Does"],0,["Could you ...? is a polite way of asking someone to do something.","Shall is used in offers (Shall I ...?), not to ask someone to do something.","Am is not a modal verb and cannot make a request.","Questions with modals do not use does."]],
+["Where's John? He ___ be in his office. I'm not sure.",["can","may","must","mustn't"],1,["Can is not used for a specific uncertain situation; we use may / might / could.","May shows that something is possible but not certain.","Must is for things we are sure about, but the speaker is not sure.","Mustn't is for prohibitions, not for uncertainty."]],
+["That dog ___ be dangerous. Sometimes it bites. I know.",["may","might","can","ought"],2,["May means 'perhaps' (I don't know), but here the speaker knows.","Might means 'perhaps' (I don't know), but here the speaker knows.","Can makes general statements about what is possible: sometimes the dog is dangerous, and I know it.","Ought is followed by to."]],
+["Look at the time. The match ___ have started.",["will","shall","dare","does"],0,["Will have looks back from the present: by now the match has started.","Shall is used for offers and suggestions (Shall I ...?).","Dare is not used with have to make deductions.","Does cannot be followed by have + past participle in this way."]],
+["They know the way. They ___ have got lost!",["can't","don't","daren't","doesn't"],0,["Can't have says that a past event was impossible.","Don't cannot be followed by have + past participle in this way.","Daren't means 'is not brave enough'; it does not say something was impossible.","Doesn't does not agree with they and cannot be followed by have + past participle."]],
+["You look happy. You ___ have heard the good news.",["must","ought","need","dare"],0,["Must have shows strong belief about a past situation, based on reasons.","Ought is followed by to.","As a semi-modal, need is used mostly in the negative.","Dare does not express a deduction about the past."]],
+["You ___ spend a lot of money on presents. (It is not necessary.)",["needn't","mustn't","don't need","needn't to"],0,["Needn't + base verb says there is no necessity.","Mustn't says it is necessary not to do something (a prohibition).","Don't need is followed by to + infinitive, so we cannot say don't need spend.","Needn't is followed by the base verb without to."]],
+["She ___ have learned Swahili, but she didn't want to.",["could","must","may","can't"],0,["Could have says someone had the ability or opportunity but did not use it.","Must have expresses certainty, which contradicts 'she didn't want to'.","May have is a guess about the past, not an unused opportunity.","Can't have says a past event was impossible, but here it was possible."]],
+["How dare you ___ she was lazy!",["to suggest","suggest","suggesting","suggests"],1,["We do not use to after How dare you.","After How dare you we use the infinitive without to.","How dare you is followed by the infinitive, not the -ing form.","The verb stays in the base form, with no -s."]],
+["When we were kids, we ___ invent amazing games.",["used to","are used to","use to","were used to"],0,["Used to refers to repeated actions in the past.","Be used to means 'be accustomed to' and is followed by a noun phrase or the -ing form.","In affirmative statements the form is used to, with a final -d.","Were used to is followed by a noun phrase or the -ing form; it does not describe a past habit."]]
+],
+[
+["You ___ stop at a red light. (It is necessary.)",["must","mustn't","needn't","daren't"],0,["Must says it is necessary to do something.","Mustn't says it is necessary not to do something.","Needn't says there is no necessity.","Daren't means 'is not brave enough'."]],
+["Excuse me, ___ I borrow your pen? (asking permission, formal)",["may","does","am","is"],0,["May is a formal and polite way of asking for permission.","Questions with modals do not use does.","Am is not a modal verb.","Is is not a modal verb."]],
+["The baby ___ go to sleep last night.",["won't","wouldn't","can't","mustn't"],1,["Won't refers to the present or future.","Wouldn't is the past form of won't: it says what someone was not willing to do in the past.","Can't refers to the present.","Mustn't is a prohibition and does not refer to the past."]],
+["If I had the money, I ___ buy a new car.",["would","will","am","does"],0,["We use would in conditionals to talk about an imagined situation.","Will is used in conditionals about what we think will happen, not an imagined situation.","Am is not a modal verb.","Does is not a modal verb and is not used like this."]],
+["If it had been a little warmer, we ___ for a swim.",["would have gone","will go","will have gone","had gone"],0,["Would have + past participle talks about something that did not happen in the past.","Will go refers to the future, not to an unreal past situation.","Will have gone looks back from a point in the present or future.","Had gone is not a modal construction and does not complete the conditional."]],
+["It ___ be so crowded in the shops as it is nowadays. (exam English)",["didn't use to","didn't used to","not used to","wasn't use to"],0,["Didn't use to is the most common negative form and is safe in exams.","Didn't used to is common, but many people consider it incorrect and it should not be used in exams.","Not used to is not the negative of used to (in very formal styles we say used not to).","Wasn't use to is not a form of used to."]],
+["She lives in a very small village and hates traffic. She isn't ___ it.",["used to","use to","using to","usually"],0,["Be used to means 'be accustomed to' and can be followed by a pronoun such as it.","Use to does not follow isn't.","Using to is not a form of used to.","Usually is an adverb and does not fit this sentence."]],
+["John ___ tell Ruth about the accident.",["daren't","doesn't dares","daren't to","dares not to"],0,["Daren't is followed by the infinitive without to.","After doesn't the verb does not take -s.","Daren't is not followed by to.","As a semi-modal, dare does not take -s and is not followed by to."]],
+["A: She could take the bus. B: Yeah, that's true. She ___.",["could","could take to","does could","can to"],0,["A modal verb can be used alone when the main verb is clearly understood.","Modal verbs are not followed by to.","Modal verbs are not used with does.","Can is not followed by to."]],
+["I ___ rather have the new one, not the old one. (= I prefer)",["would","am","do","can"],0,["I'd rather (= I would rather) says what we prefer.","Am rather is not the structure used to say what we prefer.","Do rather is not the structure used to say what we prefer.","Can rather does not say what we prefer."]]
+],
+[
+["You can't live like that, ___?",["can you","do you","don't you","can't you"],0,["In question tags we use the same modal verb, and a negative sentence takes a positive tag.","We do not replace the modal with do in question tags.","Don't is not the modal verb used in the sentence.","The sentence is already negative, so the tag must be positive."]],
+["I haven't received your letter. It ___ lost in the post.",["may have got","may got","may has got","may to have got"],0,["May have + past participle makes guesses about the past.","Have is needed after the modal verb.","After a modal verb we use have, not has.","Modal verbs are not followed by to."]],
+["It's nearly six o'clock. They ___ arrive soon.",["should","shoulds","ought","dare"],0,["Should suggests something is true when we have reasons for our suggestion.","Modal verbs do not take -s.","Ought is followed by to.","Dare does not express expectation."]],
+["He asked if he ___ borrow the car.",["might","may to","mights","shalls"],0,["Might is the past form of may in requests.","Modal verbs are not followed by to.","Modal verbs do not take -s.","Modal verbs do not take -s."]],
+["___ you mind carrying this?",["Would","Shall","Ought","Are"],0,["Would you mind -ing? is used for requests.","Shall is used in offers (Shall I ...?).","Ought is followed by to.","Are is not a modal verb and does not form this request."]],
+["We ___ live in Manchester.",["would","used to","are used to","use to"],1,["Would cannot describe a state that is no longer true: not We would live in Manchester.","Used to can describe a state or situation that is no longer true.","Be used to means 'be accustomed to' and is followed by a noun phrase or the -ing form.","In affirmative statements the form is used to, with a final -d."]],
+["Windsurfing ___ be difficult.",["can might","can","might can","can to"],1,["A modal verb cannot be used with another modal verb.","Can + base verb makes general statements about what is possible.","A modal verb cannot be used with another modal verb.","Modal verbs are not followed by to."]],
+["We ___ have ordered so much food.",["ought not to","don't ought to","didn't ought to","ought not"],0,["The negative is ought not to (oughtn't to).","We do not use don't with ought to.","We do not use didn't with ought to.","Ought is always followed by to."]],
+["___ she to call the police?",["Ought","Does","Should","Dare"],0,["In questions the subject and ought to change position: Ought she to ...?","We do not use does with ought to.","Should is not followed by to.","Dare is followed by the infinitive without to."]],
+["I thought we ___ be late, so we would have to take the train.",["would","will","can","shall"],0,["Would is the past of will and describes past beliefs about the future.","Will refers to the present or future, so it does not fit after thought.","Can is not the past form of will.","Shall is not the past form of will."]]
+]
+];
+
+const app = document.getElementById("app");
+let g = 0, i = 0, score = 0;
+
+function shuffle(a){const b=a.slice();for(let k=b.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[b[k],b[j]]=[b[j],b[k]]}return b}
+
+function home(){
+  app.innerHTML = `<h1>Modal verbs</h1><p>Ey up! From Hello to Fluent</p>
+  <div class="card"><h2>Pick a game</h2><p>Each game has ${GAMES[0].length} sentences and gets harder as you go.</p>
+  <div class="games">${GAMES.map((_,n)=>`<button data-g="${n}">Game ${n+1}</button>`).join("")}</div></div>`;
+  app.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>start(+b.dataset.g));
+}
+
+function start(n){g=n;i=0;score=0;show()}
+
+function show(){
+  const q = GAMES[g][i];
+  const opts = shuffle(q[1].map((t,k)=>({t,k})));
+  app.innerHTML = `<div class="card"><div class="meta"><span>Game ${g+1}</span><span>${i+1} / ${GAMES[g].length}</span></div>
+  <div class="bar"><i style="width:${i/GAMES[g].length*100}%"></i></div>
+  <p class="sentence" id="s">${q[0].replace("___",'<span class="blank">&nbsp;</span>')}</p>
+  <div class="opts">${opts.map(o=>`<button class="opt idle" data-k="${o.k}">${o.t}</button>`).join("")}</div>
+  <div id="fb"></div></div>`;
+  app.querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
+}
+
+function answer(k){
+  const q = GAMES[g][i];
+  if(k===q[2]) score++;
+  app.querySelectorAll(".opt").forEach(b=>{
+    const x=+b.dataset.k;
+    b.disabled=true;
+    b.classList.remove("idle");
+    b.classList.add(x===q[2]?"ok":"ko");
+    b.innerHTML = (x===q[2]?"Correct: ":(x===k?"Your answer: ":"Incorrect: "))+q[1][x]+`<small>${q[3][x]}</small>`;
+  });
+  document.getElementById("s").innerHTML = q[0].replace("___",`<span class="blank">${q[1][q[2]]}</span>`);
+  const last = i===GAMES[g].length-1;
+  document.getElementById("fb").innerHTML = `<button class="next" id="n">${last?"See my score":"Continue"}</button>`;
+  const n=document.getElementById("n");n.focus();
+  n.onclick=()=>{ if(last) end(); else {i++;show()} };
+}
+
+function end(){
+  const t=GAMES[g].length;
+  app.innerHTML = `<div class="card"><h2>Game ${g+1} finished</h2><div class="score">${score} / ${t}</div>
+  <div class="games"><button data-r="1">Play this game again</button>${g<GAMES.length-1?'<button data-r="2">Next game</button>':""}<button data-r="3">Back to start</button></div></div>`;
+  app.querySelector('[data-r="1"]').onclick=()=>start(g);
+  const nx=app.querySelector('[data-r="2"]'); if(nx) nx.onclick=()=>start(g+1);
+  app.querySelector('[data-r="3"]').onclick=home;
+}
+home();
+</script>
+</body>
+</html>
